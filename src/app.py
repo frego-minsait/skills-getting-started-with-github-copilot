@@ -41,6 +41,46 @@ activities = {
     }
 }
 
+# Additional activities
+activities.update({
+    "Basketball Team": {
+        "description": "Competitive basketball training and games",
+        "schedule": "Mondays and Thursdays, 4:00 PM - 6:00 PM",
+        "max_participants": 15,
+        "participants": ["alex@mergington.edu"]
+    },
+    "Swimming Club": {
+        "description": "Swim practice and local competitions",
+        "schedule": "Wednesdays and Saturdays, 5:00 PM - 6:30 PM",
+        "max_participants": 20,
+        "participants": []
+    },
+    "Art Workshop": {
+        "description": "Drawing, painting, and mixed media sessions",
+        "schedule": "Tuesdays, 4:00 PM - 5:30 PM",
+        "max_participants": 18,
+        "participants": ["linda@mergington.edu"]
+    },
+    "Choir": {
+        "description": "Vocal training and performances",
+        "schedule": "Fridays, 4:00 PM - 5:30 PM",
+        "max_participants": 30,
+        "participants": ["sam@mergington.edu"]
+    },
+    "Science Club": {
+        "description": "Hands-on experiments and STEM projects",
+        "schedule": "Wednesdays, 3:30 PM - 5:00 PM",
+        "max_participants": 20,
+        "participants": ["nina@mergington.edu"]
+    },
+    "Debate Team": {
+        "description": "Practice debates and tournament prep",
+        "schedule": "Thursdays, 4:00 PM - 6:00 PM",
+        "max_participants": 16,
+        "participants": []
+    }
+})
+
 
 @app.get("/")
 def root():
@@ -55,6 +95,9 @@ def get_activities():
 @app.post("/activities/{activity_name}/signup")
 def signup_for_activity(activity_name: str, email: str):
     """Sign up a student for an activity"""
+    # Normalize and validate input
+    email = email.strip().lower()
+
     # Validate activity exists
     if activity_name not in activities:
         raise HTTPException(status_code=404, detail="Activity not found")
@@ -62,6 +105,33 @@ def signup_for_activity(activity_name: str, email: str):
     # Get the specific activity
     activity = activities[activity_name]
 
+    # Prevent duplicate registrations
+    if email in activity.get("participants", []):
+        raise HTTPException(status_code=400, detail="Student already registered for this activity")
+
+    # Enforce capacity limits
+    max_p = activity.get("max_participants")
+    if isinstance(max_p, int) and len(activity.get("participants", [])) >= max_p:
+        raise HTTPException(status_code=400, detail="Activity is full")
+
     # Add student
     activity["participants"].append(email)
     return {"message": f"Signed up {email} for {activity_name}"}
+
+
+@app.delete("/activities/{activity_name}/participants")
+def unregister_participant(activity_name: str, email: str):
+    """Unregister a student from an activity"""
+    email = email.strip().lower()
+
+    if activity_name not in activities:
+        raise HTTPException(status_code=404, detail="Activity not found")
+
+    activity = activities[activity_name]
+    participants = activity.get("participants", [])
+
+    if email not in participants:
+        raise HTTPException(status_code=404, detail="Participant not signed up for this activity")
+
+    participants.remove(email)
+    return {"message": f"Removed {email} from {activity_name}"}
